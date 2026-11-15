@@ -1,12 +1,21 @@
 # Evita que o projeto gratuito do Supabase seja pausado por inatividade.
 # Em Settings > Secrets and variables > Actions, crie SUPABASE_URL e SUPABASE_ANON_KEY.
 name: keepalive
+
 on:
   schedule:
     - cron: "0 12 */3 * *"
   workflow_dispatch:
+
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - run: curl -fsS "${{ secrets.SUPABASE_URL }}/rest/v1/itens?select=id&limit=1" -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}"
+      - name: Keep Supabase alive
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          curl -fsS \
+            "$SUPABASE_URL/rest/v1/itens?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY"
