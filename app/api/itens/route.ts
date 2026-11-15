@@ -33,10 +33,19 @@ export async function POST(req: Request) {
   if (!admin) {
     // 1. captcha
     const token = String(form.get("cf-turnstile-response") ?? "");
+    if (!token) return erro("Confirme o captcha antes de enviar.");
     const check = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
       body: new URLSearchParams({ secret: requireEnv("TURNSTILE_SECRET"), response: token }),
-    }).then((r) => r.json());
+    }).then(async (r) => {
+      const text = await r.text();
+      if (!text) return { success: false };
+      try {
+        return JSON.parse(text);
+      } catch {
+        return { success: false };
+      }
+    });
     if (!check.success) return erro("Confirme que você não é um robô e tente de novo.");
 
     // 2. trava de segurança: não aceita novos envios se a fila de aprovação estiver cheia

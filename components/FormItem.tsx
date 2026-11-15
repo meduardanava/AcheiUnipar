@@ -26,8 +26,16 @@ export default function FormItem({ token }: { token?: string }) {
         body: dados,
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.erro || "Não foi possível enviar.");
+      const text = await r.text();
+      let j: { erro?: string } | null = null;
+      if (text) {
+        try {
+          j = JSON.parse(text) as { erro?: string };
+        } catch {
+          throw new Error(text || "Resposta inválida do servidor.");
+        }
+      }
+      if (!r.ok) throw new Error(j?.erro || text || "Não foi possível enviar.");
       form.reset();
       setSituacao("comigo");
       setMsg(token ? "Publicado." : "Enviado. Sua foto aparece no mural depois de aprovada.");
