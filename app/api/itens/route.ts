@@ -17,7 +17,7 @@ const supabase = createClient(
   requireEnv("SUPABASE_SERVICE_ROLE_KEY")
 );
 
-const erro = (m: string) => NextResponse.json({ erro: m }, { status: 400 });
+const erro = (m: string, status = 400) => NextResponse.json({ erro: m }, { status });
 
 async function ehAdmin(req: Request) {
   const token = req.headers.get("authorization")?.replace("Bearer ", "");
@@ -57,7 +57,10 @@ export async function POST(req: Request) {
   // 4. upload da foto (nome aleatório)
   const path = `${crypto.randomUUID()}.jpg`;
   const up = await supabase.storage.from("fotos").upload(path, foto, { contentType: "image/jpeg" });
-  if (up.error) return erro("Falha ao enviar a foto.");
+  if (up.error) {
+    console.error("Falha no upload da foto:", up.error);
+    return erro(`Falha ao enviar a foto: ${up.error.message}`, 500);
+  }
 
   // 5. grava: visitantes entram como pendente; admin publica direto
   const texto = (campo: string, max: number) => String(form.get(campo) ?? "").trim().slice(0, max) || null;
@@ -72,7 +75,10 @@ export async function POST(req: Request) {
     origem: admin && form.get("origem") === "unipar" ? "unipar" : "comunidade",
     status: admin ? "aprovado" : "pendente",
   });
-  if (error) return erro("Falha ao salvar.");
+  if (error) {
+    console.error("Falha ao salvar o item:", error);
+    return erro(`A foto foi enviada, mas não foi possível salvar o item: ${error.message}`, 500);
+  }
 
   return NextResponse.json({ ok: true });
 }
